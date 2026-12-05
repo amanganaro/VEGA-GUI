@@ -37,11 +37,6 @@
             <id>protoqsar-maven-public</id>
             <url>https://nexus.protoqsar.com/repository/maven-public/</url>
         </repository>
-
-        <repository>
-            <id>bubuntux-repo</id>
-            <url>https://raw.github.com/bubuntux/mvn/repo/</url>
-        </repository>
     </repositories>
 
     <dependencyManagement>
@@ -64,10 +59,11 @@
 
     <dependencies>
 
+        <!-- AbsoluteLayout, used by the forms drawn with the NetBeans editor -->
         <dependency>
-            <groupId>org.netbeans</groupId>
-            <artifactId>awtextra</artifactId>
-            <version>0.0.1</version>
+            <groupId>org.netbeans.external</groupId>
+            <artifactId>AbsoluteLayout</artifactId>
+            <version>RELEASE320</version>
         </dependency>
 
         <dependency>
@@ -136,18 +132,6 @@
     <build>
         <finalName>Vega-GUI-${project.version}-${vega.variant}</finalName>
         <resources>
-            <resource>
-                <directory>src/main/resources/form</directory>
-                <targetPath>../classes/form</targetPath>
-            </resource>
-            <resource>
-                <directory>src/main/resources/icons</directory>
-                <targetPath>../classes/icons</targetPath>
-            </resource>
-            <resource>
-                <directory>src/main/resources/resources</directory>
-                <targetPath>../classes/resources</targetPath>
-            </resource>
             <resource>
                 <directory>src/main/resources</directory>
                 <includes>
@@ -222,37 +206,6 @@
                 <version>3.5.0</version>
             </plugin>
 
-
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-dependency-plugin</artifactId>
-                <version>3.11.0</version>
-                <executions>
-                    <execution>
-                        <id>copy-dependencies</id>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>copy-dependencies</goal>
-                        </goals>
-                    </execution>
-<!--                    <execution>-->
-<!--                        <id>unpack</id>-->
-<!--                        <phase>package</phase>-->
-<!--                        <goals>-->
-<!--                            <goal>unpack</goal>-->
-<!--                        </goals>-->
-<!--                        <configuration>-->
-<!--                            <artifactItems>-->
-<!--                                <artifactItem>-->
-<!--                                    <groupId>${project.groupId}</groupId>-->
-<!--                                    <artifactId>${project.artifactId}</artifactId>-->
-<!--                                    <version>${project.version}</version>-->
-<!--                                </artifactItem>-->
-<!--                            </artifactItems>-->
-<!--                        </configuration>-->
-<!--                    </execution>-->
-                </executions>
-            </plugin>
 
             <plugin>
                 <artifactId>maven-shade-plugin</artifactId>
