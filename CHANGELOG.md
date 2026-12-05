@@ -5,6 +5,16 @@ its date when the official build is distributed.
 
 ## 1.2.9 - not released yet
 
+### 1.2.9-b7 - 05/12/2026
+- The Python environment is now `VEGA_global_V4` and no longer contains TensorFlow, which no model and no descriptor
+  has used since the CDDD encoder moved to NumPy: it was 1.3 GB of the 2.3 GB environment. **The win-x64 build is
+  about 1.3 GB smaller.** Predictions do not change: the environment installs the same package versions as before.
+- The environment is renamed, not rebuilt under the old name, because an environment already present in the VEGA
+  folder is never replaced. **An installation that has already run Python models must be removed first**: delete the
+  `vega-gui` folder in your home directory, otherwise the models keep the files of the previous environment and fail
+  to start.
+- With VegaPythonEnv-Global 1.1.0 and the republished Core 1.4.0, VegaModels-All 1.4.0 and VegaResources-Cddd 1.2.0.
+
 ### 1.2.9-b6 - 05/12/2026
 - VegaModels-All 1.4.0, with Core 1.4.0 and VegaResources-Cddd 1.2.0: the CDDD descriptors are computed by an
   encoder written in NumPy instead of TensorFlow. The trained model is a sixth of the size (100 MB instead of

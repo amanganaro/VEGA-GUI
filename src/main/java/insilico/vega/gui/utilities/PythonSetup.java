@@ -14,7 +14,7 @@ import java.io.*;
 public class PythonSetup {
 
     /** The environment of the Python models and of the CDDD descriptors. */
-    private static final String PYTHON_ENV = "VEGA_global_V3";
+    private static final String PYTHON_ENV = "VEGA_global_V4";
 
     public PythonSetup() {}
 
