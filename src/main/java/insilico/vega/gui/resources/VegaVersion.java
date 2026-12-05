@@ -41,7 +41,6 @@ public class VegaVersion {
     public final static String[] Libraries = {
         "Chemistry Development Kit (CDK) ver 2.3",
         "OpenPDF ver 1.3",
-        "Weka ver 3.5.8",
         "jPMML ver 1.5.6"};
     
     public final static String GUIDE_URL = "/resources/manual-1.2.6.pdf";

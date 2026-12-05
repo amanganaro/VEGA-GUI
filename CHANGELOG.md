@@ -5,6 +5,30 @@ its date when the official build is distributed.
 
 ## 1.2.9 - not released yet
 
+### 1.2.9-b6 - 05/12/2026
+- VegaModels-All 1.4.0, with Core 1.4.0 and VegaResources-Cddd 1.2.0: the CDDD descriptors are computed by an
+  encoder written in NumPy instead of TensorFlow. The trained model is a sixth of the size (100 MB instead of
+  635 MB), and the descriptors run in the same Python environment as the models: the dedicated CDDD environment
+  (Python 3.6, TensorFlow 1.10) is no longer installed, and the win-x64 build is about 500 MB smaller.
+- Reproducibility of the CDDD descriptors: 1.2.9-b1 made them stable by adding filler molecules up to a multiple of
+  128; the encoder now always works on blocks of 16 rows, completed with empty rows, so the descriptors of a molecule
+  never depend on the molecules computed with it. The guarantee holds within one installation: two different
+  machines can still differ in the last digits, because the result depends on the installed math library.
+- **Predictions can change** for the models based on CDDD descriptors (DILI (Bayer/ONTOX), Apical Cardiotoxicity,
+  Mitochondrial Dysfunction, Cardiotoxicity Multitask, ONTOX assays): the descriptors differ from the TensorFlow ones
+  by at most 3.2e-06. On the training sets and on the reference dataset of these 29 models, four molecules change
+  class, all of them within 0.02 of the 0.5 threshold: three for the ACE assay and one for the BMP assay (ONTOX).
+- The Python environment is now prepared by the Core in one way for every model: an environment already in the VEGA
+  folder is used, otherwise the one shipped by the win-x64 build is extracted, otherwise it is created with conda.
+  Conda is downloaded, after asking, only when none of these is available. The generic build can now run the Python
+  models on Windows too, through conda.
+- The uninstallation no longer extracts the model files only to delete them: it removes conda, if VEGA installed it,
+  and then the whole VEGA folder.
+- Model versions: the version shown for each model in the reports now matches the version of its module.
+- Developmental Toxicity (CAESAR) 2.2.0, already in VegaModels-All 1.3.4: the model reads its trained forest
+  instead of training it again with WEKA at every start, with identical predictions; WEKA is no longer part of VEGA
+  and is removed from the list of libraries.
+
 ### 1.2.9-b5 - 22/11/2026
 - About box: the website link points to www.vegahub.eu instead of the old www.vega-qsar.eu
 - This changelog now describes the three changes of 1.2.9-b1 that can alter a prediction, and which models they

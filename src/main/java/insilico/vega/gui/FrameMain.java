@@ -41,6 +41,8 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
@@ -155,57 +157,30 @@ public class FrameMain extends JFrame {
                     Models = new VegaModelsWrapper();
 
 
-                    if(VegaVersion.USE_PYTHON_MODELS) {
+                    if(VegaVersion.USE_PYTHON_MODELS && !VegaVersion.UNINSTALL_VEGA) {
+                        // The Core decides how each environment is made available (already on disk, extracted from
+                        // the archive shipped by the win-x64 build, or created with conda): the GUI only asks for it.
                         loadingMessenger.SendMessage("Checking CDDD descriptors environment");
-                        CdddDescriptors cdddDescriptors = new CdddDescriptors(null,
-                                VegaVersion.UNINSTALL_VEGA, loadingMessenger);
+                        new CdddDescriptors(null, false, loadingMessenger);
 
-                        if(VegaVersion.UNINSTALL_VEGA){
-                            cdddDescriptors.removeResourceFolder();
-                            if(pySup.checkIfThereAreCondaPackEnvs())
-                                cdddDescriptors.removePythonEnv();
-                            else
-                                cdddDescriptors.removeCondaEnv();
-                        }
-                    }
-
-                    ArrayList<String> toCheckEnv = new ArrayList<>();
-                    //check conda environments and download support files
-                    for (InsilicoModel im : Models.GetAllInsilicoModels()) {
-                        if (InsilicoModelPython.class.isAssignableFrom(im.getClass())) {
-                            if(VegaVersion.USE_PYTHON_MODELS) {
-                                // here the python model download support files and configures the conda environment
+                        Set<String> preparedEnvs = new HashSet<>();
+                        // extract the support files of every Python model and prepare each environment once
+                        for (InsilicoModel im : Models.GetAllInsilicoModels()) {
+                            if (InsilicoModelPython.class.isAssignableFrom(im.getClass())) {
                                 InsilicoModelPython imInit = (InsilicoModelPython) Models.InitSingleModelWithoutEnv(im.getInfo().getKey(), loadingMessenger);
-
-                                if(VegaVersion.UNINSTALL_VEGA){
-                                    imInit.removeResourceFolder();
-
-                                    if(pySup.checkIfThereAreCondaPackEnvs())
-                                        imInit.removePythonEnv();
-                                    else
-                                        imInit.removeCondaEnv();
-
-                                }else{
-                                    boolean isPresent = toCheckEnv.stream().anyMatch(
-                                            condaEnv -> condaEnv.equals(imInit.getPythonEnv()));
-
-                                    if (!isPresent) {
-                                        if(pySup.checkIfThereAreCondaPackEnvs())
-                                            imInit.configurePythonEnv();
-                                        else
-                                            imInit.configureCondaEnv();
-                                        toCheckEnv.add(imInit.getPythonEnv());
-                                    }
+                                if (preparedEnvs.add(imInit.getPythonEnv()) && !imInit.prepareEnvironment()) {
+                                    throw new InitFailurePythonException("Python environment "
+                                            + imInit.getPythonEnv() + " not available");
                                 }
                             }
                         }
                     }
 
                     if(VegaVersion.UNINSTALL_VEGA) {
-                        if(VegaVersion.USE_PYTHON_MODELS) {
-                            if (!pySup.checkIfThereAreCondaPackEnvs())
-                                pySup.removeCondaInstallation();
-                        }
+                        // Everything VEGA installed (environments, model files, CDDD files) is under its root folder
+                        // and is deleted by removeLastFolders(); only conda has an uninstaller of its own to run.
+                        if(VegaVersion.USE_PYTHON_MODELS)
+                            pySup.removeCondaInstallation();
                         JOptionPane.showMessageDialog(FrameLoader,
                                 "All additional files have been removed.\r\n" +
                                         "It is now possible to delete the folder containing the VEGA binaries.");
@@ -2511,7 +2486,8 @@ private void Step3_LabelMouseExited(MouseEvent evt) {//GEN-FIRST:event_Step3_Lab
         }
         else{
             try {
-                VegaVersion.USE_PYTHON_MODELS = pySup.checkConda() || pySup.checkIfThereAreCondaPackEnvs();
+                // during the uninstallation this only says whether there is a conda installation to remove
+                VegaVersion.USE_PYTHON_MODELS = pySup.checkConda();
             } catch (InterruptedException | IOException e) {
                 LOGGER.error("Some error occurred while checking conda before uninstalling VEGA");
             }
@@ -2531,7 +2507,7 @@ private void Step3_LabelMouseExited(MouseEvent evt) {//GEN-FIRST:event_Step3_Lab
 
         try{
 
-            if(pySup.checkIfThereAreCondaPackEnvs()){
+            if(pySup.isPythonAvailableWithoutConda()){
                 VegaVersion.USE_PYTHON_MODELS = true;
             }
             else if(pySup.checkConda()){
