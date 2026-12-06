@@ -25,7 +25,9 @@ import insilico.core.molecule.conversion.SmilesMolecule;
 import insilico.core.molecule.conversion.file.MoleculeFileSDF;
 import insilico.core.molecule.conversion.file.MoleculeFileSmiles;
 import insilico.core.tools.utils.GeneralUtilities;
+import insilico.core.tools.utils.VegaFolders;
 import insilico.core.tools.utils.VegaInstallation;
+import insilico.core.tools.utils.VegaLock;
 import insilico.vega.gui.resources.VegaSettings;
 import insilico.vega.gui.resources.VegaSettings.PythonModels;
 import insilico.vega.gui.resources.VegaVersion;
@@ -43,6 +45,7 @@ import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
@@ -180,13 +183,15 @@ public class FrameMain extends JFrame {
                     }
 
                     if(VegaVersion.UNINSTALL_VEGA) {
-                        // Everything VEGA installed (environments, model files, CDDD files) is under its root folder
-                        // and is deleted by removeLastFolders(); only conda has an uninstaller of its own to run.
-                        if(VegaVersion.USE_PYTHON_MODELS)
-                            pySup.removeCondaInstallation();
-                        JOptionPane.showMessageDialog(FrameLoader,
-                                "All additional files have been removed.\r\n" +
-                                        "It is now possible to delete the folder containing the VEGA binaries.");
+                        // Everything VEGA installed (environments, model files, CDDD files, settings, logs) is under
+                        // its root folder and is deleted by removeLastFolders(); only conda has an uninstaller of its
+                        // own to run. It runs holding the lock, so that no other VEGA is installing meanwhile; the
+                        // lock is taken here, while logging still works, in case it has to wait.
+                        loadingMessenger.SendMessage("Uninstalling VEGA...");
+                        try (VegaLock.Hold hold = VegaLock.acquire()) {
+                            if(VegaVersion.USE_PYTHON_MODELS)
+                                pySup.removeCondaInstallation();
+                        }
                     }
                 }
                 catch(PythonModelResourceNotFoundException | InitFailurePythonException ex){
@@ -203,8 +208,24 @@ public class FrameMain extends JFrame {
                 }
                 finally {
                     if(VegaVersion.UNINSTALL_VEGA) {
+                        // the log file is deleted too: nothing can be logged from here on
                         LogManager.shutdown();
-                        pySup.removeLastFolders();
+                        try {
+                            pySup.removeLastFolders();
+                            String leftover = Files.exists(VegaFolders.root())
+                                    ? "\r\nThe folder " + VegaFolders.root() + " has been kept because it holds"
+                                            + " files that are not part of VEGA."
+                                    : "";
+                            JOptionPane.showMessageDialog(FrameLoader,
+                                    "All the files installed by VEGA have been removed." + leftover + "\r\n" +
+                                            "It is now possible to delete the folder containing the VEGA binaries.");
+                        } catch (IOException | RuntimeException ex) {
+                            JOptionPane.showMessageDialog(FrameLoader,
+                                    "Some files installed by VEGA could not be removed, maybe because another VEGA"
+                                            + " is running.\r\nPlease close it and delete the folder "
+                                            + VegaFolders.root() + " by hand.\r\nReported error: " + ex.getMessage(),
+                                    "Uninstalling VEGA", JOptionPane.WARNING_MESSAGE);
+                        }
                     }
                 }
 
@@ -2465,7 +2486,7 @@ private void Step3_LabelMouseExited(MouseEvent evt) {//GEN-FIRST:event_Step3_Lab
 
         LOGGER.info("================ NEW SESSION OF VEGA STARTED ================");
         LOGGER.info("VEGA {} ({} build, {}), local folder {}", VegaVersion.Version, VegaVersion.Variant,
-                VegaVersion.BuildDate, insilico.core.tools.utils.VegaFolders.root());
+                VegaVersion.BuildDate, VegaFolders.root());
         VegaSettings settings = VegaSettings.current();
         for (String warning : settings.getWarnings()) {
             LOGGER.warn(warning);

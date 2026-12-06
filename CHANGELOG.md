@@ -23,6 +23,10 @@ its date when the official build is distributed.
   automatically.
 - Two VEGA processes sharing the same folder no longer install files at the same time: the second one waits.
 - Without the launcher, the logs follow `-Dvega.home` or `VEGA_HOME` instead of always going to `~/vega-gui/logs`.
+- **`-uninstall` removes the whole VEGA folder**, logs and `vega.cfg` included, waiting first for any other VEGA that
+  is installing. The logs used to be left behind. Files not put there by VEGA are kept, and so is the folder holding
+  them. The final message now comes after the files are actually removed, and says so if something could not be
+  removed.
 
 ### 1.2.9-b7 - 05/12/2026
 - The Python environment is now `VEGA_global_V4` and no longer contains TensorFlow, which no model and no descriptor

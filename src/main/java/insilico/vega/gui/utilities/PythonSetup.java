@@ -23,11 +23,12 @@ public class PythonSetup {
     }
 
     /**
-     * Last step of the uninstallation: deletes everything VEGA installed under its root folder, logs included (log4j
-     * has already been shut down when this is called). Files that are not part of the VEGA layout are left alone.
+     * Last step of the uninstallation: deletes everything VEGA installed under its root folder, logs and settings
+     * included (log4j has already been shut down when this is called), then the folder itself. Files that are not
+     * part of VEGA are left alone, and so is the folder that holds them.
      */
     public void removeLastFolders() throws IOException {
-        VegaFolders.removeAll(true);
+        VegaFolders.removeAll();
     }
 
     /**
