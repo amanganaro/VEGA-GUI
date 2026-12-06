@@ -25,6 +25,9 @@ import insilico.core.molecule.conversion.SmilesMolecule;
 import insilico.core.molecule.conversion.file.MoleculeFileSDF;
 import insilico.core.molecule.conversion.file.MoleculeFileSmiles;
 import insilico.core.tools.utils.GeneralUtilities;
+import insilico.core.tools.utils.VegaInstallation;
+import insilico.vega.gui.resources.VegaSettings;
+import insilico.vega.gui.resources.VegaSettings.PythonModels;
 import insilico.vega.gui.resources.VegaVersion;
 import org.apache.commons.lang3.SystemUtils;
 import org.apache.logging.log4j.LogManager;
@@ -2463,6 +2466,13 @@ private void Step3_LabelMouseExited(MouseEvent evt) {//GEN-FIRST:event_Step3_Lab
         LOGGER.info("================ NEW SESSION OF VEGA STARTED ================");
         LOGGER.info("VEGA {} ({} build, {}), local folder {}", VegaVersion.Version, VegaVersion.Variant,
                 VegaVersion.BuildDate, insilico.core.tools.utils.VegaFolders.root());
+        VegaSettings settings = VegaSettings.current();
+        for (String warning : settings.getWarnings()) {
+            LOGGER.warn(warning);
+        }
+        LOGGER.info("Settings from {}: Python models {}, log level {}, all models selected {}",
+                VegaSettings.file(), settings.getPythonModels(), settings.getLogLevel(),
+                VegaVersion.SET_ALL_CB_SELECTED);
 
         pySup=new PythonSetup();
         FrameLoading fLoader=new FrameLoading(VegaVersion.UNINSTALL_VEGA ? "Uninstalling VEGA..." : "Starting VEGA...");
@@ -2482,6 +2492,10 @@ private void Step3_LabelMouseExited(MouseEvent evt) {//GEN-FIRST:event_Step3_Lab
         }
 
         if(!VegaVersion.UNINSTALL_VEGA) {
+            // Before any model extracts its files or starts Python: a new version of VEGA refreshes the extracted
+            // model files. It may wait for another VEGA process that is installing in the same folder.
+            fLoader.setLabelText("Checking the local files");
+            VegaInstallation.update(VegaVersion.AppName, VegaVersion.Version, VegaVersion.Variant);
             askIfWantToUsePythonModels(fLoader);
         }
         else{
@@ -2507,10 +2521,19 @@ private void Step3_LabelMouseExited(MouseEvent evt) {//GEN-FIRST:event_Step3_Lab
 
         try{
 
-            if(pySup.isPythonAvailableWithoutConda()){
+            PythonModels choice = VegaSettings.current().getPythonModels();
+            if(choice == PythonModels.NO){
+                LOGGER.info("Python models disabled in {}", VegaSettings.file());
+                VegaVersion.USE_PYTHON_MODELS = false;
+            }
+            else if(pySup.isPythonAvailableWithoutConda()){
                 VegaVersion.USE_PYTHON_MODELS = true;
             }
             else if(pySup.checkConda()){
+                VegaVersion.USE_PYTHON_MODELS = true;
+            }
+            else if(choice == PythonModels.YES){
+                LOGGER.info("Conda will be installed, as set in {}", VegaSettings.file());
                 VegaVersion.USE_PYTHON_MODELS = true;
             }
             else{
@@ -2521,7 +2544,9 @@ private void Step3_LabelMouseExited(MouseEvent evt) {//GEN-FIRST:event_Step3_Lab
                                 "\n\n" +
                                 "Click OK to proceed, or CANCEL to skip the installation. Note that in this latter\n" +
                                 "case you will still be able to use VEGA, but the models based on Python will NOT\n" +
-                                "be available within the application. \n\r",
+                                "be available within the application. \n\n" +
+                                "Your answer is remembered: to change it later, edit " + VegaSettings.KEY_PYTHON_MODELS + " in\n" +
+                                VegaSettings.file() + "\n\r",
                         "Warning",
                         JOptionPane.OK_CANCEL_OPTION,
                         JOptionPane.WARNING_MESSAGE,
@@ -2529,6 +2554,20 @@ private void Step3_LabelMouseExited(MouseEvent evt) {//GEN-FIRST:event_Step3_Lab
 
                 // install conda
                 VegaVersion.USE_PYTHON_MODELS = selection == 0;
+
+                // Only an answer of the user is recorded: the other places that turn the Python models off after
+                // a failure must not, or a temporary problem would disable them for good. Closing the dialog is
+                // not an answer.
+                if (selection == JOptionPane.OK_OPTION || selection == JOptionPane.CANCEL_OPTION) {
+                    PythonModels answer = selection == JOptionPane.OK_OPTION ? PythonModels.YES : PythonModels.NO;
+                    try {
+                        VegaSettings.savePythonModels(answer);
+                        LOGGER.info("Python models: answer {} recorded in {}", answer, VegaSettings.file());
+                    } catch (IOException ex) {
+                        LOGGER.warn("Unable to record the answer about the Python models in {}: {}",
+                                VegaSettings.file(), ex.getMessage());
+                    }
+                }
             }
         }catch (Exception e){
             LOGGER.error(e.getMessage());

@@ -5,6 +5,25 @@ its date when the official build is distributed.
 
 ## 1.2.9 - not released yet
 
+### 1.2.9-b8 - 06/12/2026
+- Core 1.4.1. Predictions do not change.
+- **Settings file `vega.cfg`** in the VEGA folder (`~/vega-gui`), created at the first start with the defaults and a
+  comment for each key. Command-line options and `-D` properties override it.
+  - `python.models` = `ask` / `yes` / `no`. The answer to the question about downloading conda is now remembered, so
+    it is no longer asked at every start while conda is missing. `no` turns the Python models off even when an
+    environment is available.
+  - `log.level` = `OFF` ... `TRACE` (default `INFO`) sets the level of the VEGA messages in `logs/vega.log`; it can
+    also be given with `-Dvega.log.level`. The libraries stay at `INFO`. A misspelt level falls back to `INFO` with a
+    warning in the log, instead of being silently misread by log4j.
+  - `models.select.all` = `true` selects every model at start-up, as the `-all` option does.
+- **The extracted model files are refreshed when the version changes.** At start-up VEGA records its version in
+  `vega.properties`. When it differs from the recorded one, or nothing is recorded, the folders `models/` and
+  `descriptors/` are deleted and extracted again from the new build. The Python environments are kept. This replaces
+  the advice of 1.2.9-b7 to delete the `vega-gui` folder by hand. The old `VEGA_global_V3` environment is not removed
+  automatically.
+- Two VEGA processes sharing the same folder no longer install files at the same time: the second one waits.
+- Without the launcher, the logs follow `-Dvega.home` or `VEGA_HOME` instead of always going to `~/vega-gui/logs`.
+
 ### 1.2.9-b7 - 05/12/2026
 - The Python environment is now `VEGA_global_V4` and no longer contains TensorFlow, which no model and no descriptor
   has used since the CDDD encoder moved to NumPy: it was 1.3 GB of the 2.3 GB environment. **The win-x64 build is

@@ -6,7 +6,7 @@
 
     <groupId>InSilico</groupId>
     <artifactId>Vega-GUI</artifactId>
-    <version>1.2.9-b7</version>
+    <version>1.2.9-b8</version>
 
     <name>Vega - GUI</name>
     <description>
@@ -17,7 +17,7 @@
     <properties>
         <java.version>17</java.version>
         <skipTests>true</skipTests>
-        <vega.core.version>1.4.0</vega.core.version>
+        <vega.core.version>1.4.1</vega.core.version>
         <!-- Overridden by the generic / win-x64 profiles; this default applies if another profile is selected -->
         <vega.variant>generic</vega.variant>
         <maven.build.timestamp.format>dd/MM/yyyy</maven.build.timestamp.format>

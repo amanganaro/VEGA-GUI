@@ -4,6 +4,7 @@ import insilico.core.ad.ADCheckIndices;
 import insilico.core.tools.utils.VegaFolders;
 import insilico.core.tools.utils.VegaFolders.VegaFolder;
 import insilico.vega.gui.FrameMain;
+import insilico.vega.gui.resources.VegaSettings;
 import insilico.vega.gui.resources.VegaVersion;
 
 /**
@@ -30,24 +31,38 @@ public class Launcher {
         // to avoid blurring of images in labels
         System.setProperty("sun.java2d.uiScale", "1.0");
 
-        // don't recall why we made this option...
-        if (args.length > 0) {
-            for (String curArg : args) {
-                if (curArg.equalsIgnoreCase("-adtrain"))
-                    ADCheckIndices.setOnlyFromTraining(true);
-                if (curArg.equalsIgnoreCase("-all"))
-                    VegaVersion.SET_ALL_CB_SELECTED = true;
-                if (curArg.equalsIgnoreCase("-print"))
-                    VegaVersion.PRINT_MODEL_LIST_TO_STDOUT = true;
-                if (curArg.equalsIgnoreCase("-uninstall"))
-                    VegaVersion.UNINSTALL_VEGA = true;
-
-            }
+        // The arguments are only read here: applying some of them touches classes that log, and log4j must not be
+        // initialized before its level is known
+        boolean adFromTrainingOnly = false;
+        boolean selectAll = false;
+        boolean printModelList = false;
+        boolean uninstall = false;
+        for (String curArg : args) {
+            if (curArg.equalsIgnoreCase("-adtrain"))
+                adFromTrainingOnly = true;   // don't recall why we made this option...
+            if (curArg.equalsIgnoreCase("-all"))
+                selectAll = true;
+            if (curArg.equalsIgnoreCase("-print"))
+                printModelList = true;
+            if (curArg.equalsIgnoreCase("-uninstall"))
+                uninstall = true;
         }
+
+        // Settings of the user (vega.cfg in the root): the command line wins over the file. An uninstallation does
+        // not create the file.
+        VegaSettings settings = VegaSettings.load(!uninstall);
+        System.setProperty(VegaSettings.LOG_LEVEL_PROPERTY, settings.getLogLevel());
+
+        // From here on log4j may start
+        if (adFromTrainingOnly)
+            ADCheckIndices.setOnlyFromTraining(true);
+        VegaVersion.SET_ALL_CB_SELECTED = selectAll || settings.isSelectAllModels();
+        VegaVersion.PRINT_MODEL_LIST_TO_STDOUT = printModelList;
+        VegaVersion.UNINSTALL_VEGA = uninstall;
 
         // Run GUI
         FrameMain.launch();
-            
-    }   
-    
+
+    }
+
 }
