@@ -140,6 +140,9 @@ public class FrameMain extends JFrame {
 
             final JFrame frameReference;
 
+            /** Set when the models could not be built at all: VEGA cannot be used and closes. */
+            private volatile boolean fatalFailure = false;
+
             InitializeModels(JFrame frameReference) {
                 this.frameReference = frameReference;
             }
@@ -166,21 +169,34 @@ public class FrameMain extends JFrame {
 
 
                     if(VegaVersion.USE_PYTHON_MODELS && !VegaVersion.UNINSTALL_VEGA) {
-                        // The Core decides how each environment is made available (already on disk, extracted from
-                        // the archive shipped by the win-x64 build, or created with conda): the GUI only asks for it.
-                        loadingMessenger.SendMessage("Checking CDDD descriptors environment");
-                        new CdddDescriptors(null, false, loadingMessenger);
+                        // Any failure here only costs the Python models: VEGA goes on with the others. Every kind of
+                        // exception is caught, since some Python failures arrive wrapped in generic ones (e.g.
+                        // InitSingleModelWithoutEnv wraps them in InitFailureException).
+                        try {
+                            // The Core decides how each environment is made available (already on disk, extracted
+                            // from the archive shipped by the win-x64 build, or created with conda): the GUI only
+                            // asks for it.
+                            loadingMessenger.SendMessage("Checking CDDD descriptors environment");
+                            new CdddDescriptors(null, false, loadingMessenger);
 
-                        Set<String> preparedEnvs = new HashSet<>();
-                        // extract the support files of every Python model and prepare each environment once
-                        for (InsilicoModel im : Models.GetAllInsilicoModels()) {
-                            if (InsilicoModelPython.class.isAssignableFrom(im.getClass())) {
-                                InsilicoModelPython imInit = (InsilicoModelPython) Models.InitSingleModelWithoutEnv(im.getInfo().getKey(), loadingMessenger);
-                                if (preparedEnvs.add(imInit.getPythonEnv()) && !imInit.prepareEnvironment()) {
-                                    throw new InitFailurePythonException("Python environment "
-                                            + imInit.getPythonEnv() + " not available");
+                            Set<String> preparedEnvs = new HashSet<>();
+                            // extract the support files of every Python model and prepare each environment once
+                            for (InsilicoModel im : Models.GetAllInsilicoModels()) {
+                                if (InsilicoModelPython.class.isAssignableFrom(im.getClass())) {
+                                    InsilicoModelPython imInit = (InsilicoModelPython) Models.InitSingleModelWithoutEnv(im.getInfo().getKey(), loadingMessenger);
+                                    if (preparedEnvs.add(imInit.getPythonEnv()) && !imInit.prepareEnvironment()) {
+                                        throw new InitFailurePythonException("Python environment "
+                                                + imInit.getPythonEnv() + " not available");
+                                    }
                                 }
                             }
+                        } catch (Exception ex) {
+                            VegaVersion.USE_PYTHON_MODELS = false;
+                            LOGGER.error("The Python models are not available", ex);
+                            JOptionPane.showMessageDialog(FrameLoader,
+                                    "The models based on Python are not available: VEGA will start without them." +
+                                            "\nReported error: " + ex.getMessage(),
+                                    "Python models", JOptionPane.WARNING_MESSAGE);
                         }
                     }
 
@@ -196,17 +212,16 @@ public class FrameMain extends JFrame {
                         }
                     }
                 }
-                catch(PythonModelResourceNotFoundException | InitFailurePythonException ex){
-                    VegaVersion.USE_PYTHON_MODELS = false;
-                    LOGGER.error(ex.getMessage());
-                    JOptionPane.showMessageDialog(null, "Fatal error: unable to initialize python models." +
-                            "\nPython models will be not available" +
-                            "\nReported error: " + ex.getMessage());
-                    frameReference.dispose();
-                }
                 catch (Exception ex) {
-                    JOptionPane.showMessageDialog(null, "Fatal error: unable to initialize models.\nReported error: " + ex.getMessage());
-                    frameReference.dispose();
+                    // Without the models VEGA cannot be used: done() closes it. Python failures do not get here.
+                    fatalFailure = true;
+                    LOGGER.error(VegaVersion.UNINSTALL_VEGA ? "Error while uninstalling VEGA"
+                            : "Unable to initialize the models", ex);
+                    JOptionPane.showMessageDialog(FrameLoader,
+                            (VegaVersion.UNINSTALL_VEGA ? "Error while uninstalling VEGA."
+                                    : "Fatal error: unable to initialize the models. VEGA will close.") +
+                                    "\nReported error: " + ex.getMessage(),
+                            "VEGA", JOptionPane.ERROR_MESSAGE);
                 }
                 finally {
                     if(VegaVersion.UNINSTALL_VEGA) {
@@ -243,6 +258,14 @@ public class FrameMain extends JFrame {
             //once it done run this
             @Override
             protected void done() {
+                if (fatalFailure || Models == null) {
+                    // nothing to show: close the loading window too, which has no close button of its own
+                    FrameLoader.dispose();
+                    frameReference.dispose();
+                    System.exit(1);
+                    return;
+                }
+
                 // Build the models tab
                 ModelsTab = new PanelModelList(frameReference, Models);
                 Step2.add(ModelsTab, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 135-48, 595, 340));
@@ -322,8 +345,12 @@ public class FrameMain extends JFrame {
             InitializeModels im = new InitializeModels(this);
             im.execute();
         }catch (Exception ex) {
-            JOptionPane.showMessageDialog(null, "Fatal error: unable to start Vega.\nReported error: " + ex.getMessage());
+            LOGGER.error("Unable to start VEGA", ex);
+            JOptionPane.showMessageDialog(FrameLoader, "Fatal error: unable to start VEGA. VEGA will close." +
+                    "\nReported error: " + ex.getMessage(), "VEGA", JOptionPane.ERROR_MESSAGE);
+            FrameLoader.dispose();
             dispose();
+            System.exit(1);
         }
     }
 

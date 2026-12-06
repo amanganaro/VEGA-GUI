@@ -27,6 +27,12 @@ its date when the official build is distributed.
   is installing. The logs used to be left behind. Files not put there by VEGA are kept, and so is the folder holding
   them. The final message now comes after the files are actually removed, and says so if something could not be
   removed.
+- **Start-up errors.** A failure of the Python models (files not extracted, environment not available) is now a
+  warning: VEGA starts without them, as it already did by accident, since the main window was closed and then shown
+  again. Some of these failures used to reach the generic error handler, wrapped in a generic exception; now
+  everything in the Python phase is handled the same way. A failure to build the model list is fatal: VEGA shows the
+  error and closes. Before, it could leave the loading window open, which has no close button, and the main window
+  never appeared.
 - **Loading window.** It is taller and shows messages on two lines, so long ones are no longer cut. New messages:
   "Loading the models" while the model list is built, "Extracting the files of model ..." for each Python model
   whose files are extracted, and "Waiting for another VEGA ..." when another VEGA is installing in the same folder.
