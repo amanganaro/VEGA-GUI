@@ -69,7 +69,7 @@
         <dependency>
             <groupId>InSilico</groupId>
             <artifactId>VegaModels-All</artifactId>
-            <version>1.4.0</version>
+            <version>1.4.1</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.slf4j</groupId>

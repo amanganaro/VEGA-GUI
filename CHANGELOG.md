@@ -6,7 +6,9 @@ its date when the official build is distributed.
 ## 1.2.9 - not released yet
 
 ### 1.2.9-b8 - 06/12/2026
-- Core 1.4.1. Predictions do not change.
+- Core 1.4.1 and VegaModels-All 1.4.1. Predictions do not change.
+- The Daphnia DEMETRA model shows version 1.0.6 in the reports (was 1.0.5): only the number changes. The module of
+  the Steroidogenesis (ED screen) model now has the version its reports already showed, 2.0.0.
 - **Settings file `vega.cfg`** in the VEGA folder (`~/vega-gui`), created at the first start with the defaults and a
   comment for each key. Command-line options and `-D` properties override it.
   - `python.models` = `ask` / `yes` / `no`. The answer to the question about downloading conda is now remembered, so
