@@ -160,6 +160,8 @@ public class FrameMain extends JFrame {
                         }
                     };
 
+                    if (!VegaVersion.UNINSTALL_VEGA)
+                        loadingMessenger.SendMessage("Loading the models");
                     Models = new VegaModelsWrapper();
 
 
@@ -188,7 +190,7 @@ public class FrameMain extends JFrame {
                         // own to run. It runs holding the lock, so that no other VEGA is installing meanwhile; the
                         // lock is taken here, while logging still works, in case it has to wait.
                         loadingMessenger.SendMessage("Uninstalling VEGA...");
-                        try (VegaLock.Hold hold = VegaLock.acquire()) {
+                        try (VegaLock.Hold hold = VegaLock.acquire(loadingMessenger::SendMessage)) {
                             if(VegaVersion.USE_PYTHON_MODELS)
                                 pySup.removeCondaInstallation();
                         }
@@ -2516,7 +2518,8 @@ private void Step3_LabelMouseExited(MouseEvent evt) {//GEN-FIRST:event_Step3_Lab
             // Before any model extracts its files or starts Python: a new version of VEGA refreshes the extracted
             // model files. It may wait for another VEGA process that is installing in the same folder.
             fLoader.setLabelText("Checking the local files");
-            VegaInstallation.update(VegaVersion.AppName, VegaVersion.Version, VegaVersion.Variant);
+            VegaInstallation.update(VegaVersion.AppName, VegaVersion.Version, VegaVersion.Variant,
+                    fLoader::setLabelText);
             askIfWantToUsePythonModels(fLoader);
         }
         else{

@@ -27,6 +27,9 @@ its date when the official build is distributed.
   is installing. The logs used to be left behind. Files not put there by VEGA are kept, and so is the folder holding
   them. The final message now comes after the files are actually removed, and says so if something could not be
   removed.
+- **Loading window.** It is taller and shows messages on two lines, so long ones are no longer cut. New messages:
+  "Loading the models" while the model list is built, "Extracting the files of model ..." for each Python model
+  whose files are extracted, and "Waiting for another VEGA ..." when another VEGA is installing in the same folder.
 
 ### 1.2.9-b7 - 05/12/2026
 - The Python environment is now `VEGA_global_V4` and no longer contains TensorFlow, which no model and no descriptor
