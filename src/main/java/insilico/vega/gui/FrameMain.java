@@ -1363,7 +1363,7 @@ public class FrameMain extends JFrame {
         ProgressBar = new JProgressBar();
 
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        setTitle("VegaNIC - VEGA Non-Interactive Client");
+        setTitle("VEGA");
         setBackground(new Color(255, 255, 255));
         setCursor(new Cursor(Cursor.DEFAULT_CURSOR));
         setForeground(Color.white);

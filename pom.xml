@@ -6,18 +6,18 @@
 
     <groupId>InSilico</groupId>
     <artifactId>Vega-GUI</artifactId>
-    <version>1.2.9-b8</version>
+    <version>1.2.9-b10</version>
 
     <name>Vega - GUI</name>
     <description>
-        VEGA GUI for Insilico project - CDK 2.3, Java 17
+        GUI standalone application for VEGA
     </description>
 
 
     <properties>
         <java.version>17</java.version>
         <skipTests>true</skipTests>
-        <vega.core.version>1.4.1</vega.core.version>
+        <vega.core.version>1.4.2</vega.core.version>
         <!-- Overridden by the generic / win-x64 profiles; this default applies if another profile is selected -->
         <vega.variant>generic</vega.variant>
         <maven.build.timestamp.format>dd/MM/yyyy</maven.build.timestamp.format>
@@ -69,7 +69,7 @@
         <dependency>
             <groupId>InSilico</groupId>
             <artifactId>VegaModels-All</artifactId>
-            <version>1.4.1</version>
+            <version>1.4.2</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.slf4j</groupId>
